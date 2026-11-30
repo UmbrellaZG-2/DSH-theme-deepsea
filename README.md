@@ -54,5 +54,6 @@ node tools/smoke_test.mjs        # 无浏览器冒烟测试：39 条断言
 - **深色优先**：这是深海暗色皮肤，首次启用时如果当前外观是浅色，会用 `ctx.theme.setTheme("dark")`
   切到内置深色主题（并记住原偏好，关闭/卸载时还原）。想回到浅色：设置 → 通用 → 外观。
 - 开关注册进 `shell.overlay`（框架级浮层、默认 click-through），文案走 `ctx.locale`。
+- 背景图在构建时做 gamma 提亮（`GAMMA_LIFT`），保证透过半透明面板仍然看得清。
 - 舞台是**铺满窗口**的指针穿透固定层（`z-index:-1`），`inset:0` 由 CSS 给定，只监听
   `ResizeObserver` + `resize` 合并到单个 rAF，尺寸不变不重绘。

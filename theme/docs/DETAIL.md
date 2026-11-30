@@ -1,4 +1,4 @@
-# DeepSea 2.1.0
+# DeepSea 2.1.1
 
 Pure Web-client skin. `client.js` is loaded by the DSH web client module loader
 (`package.json` → `dsh.client`, modules injected: `slots`, `theme`, `locale`); the host
@@ -23,7 +23,9 @@ Four pieces, one `ctx.effect` in `apply`:
    coalesce into one `requestAnimationFrame`, and `measure()` repaints a DPR-aware
    (`min(2, devicePixelRatio)`) canvas only when the viewport size changed: hatch lines, a
    radial mask, ~2600 stars from a fixed-seed LCG. Sonar, frame and hero rings are inline
-   SVG; the seven manifest assets are WebP data URIs inside `client.js`. The stage is
+   SVG; the seven manifest assets are WebP data URIs inside `client.js`, and the two
+   background layers get a build-time gamma lift (`GAMMA_LIFT`: backdrop 0.52, hero 0.85)
+   so the scene stays legible through the translucent panels. The stage is
    `pointer-events:none`, so dialogs, portals, tooltips and lightboxes stay interactive.
 5. **Badge** — a React component registered into `shell.overlay` (frame-wide floating layer
    above every column, click-through except the badge itself). It shows `✦ 深海主题` /

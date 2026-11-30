@@ -17,7 +17,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 ASSETS, THEME = ROOT / "assets", ROOT / "theme"
-NAME, VERSION = "dsh-theme-deepsea", "2.1.0"
+NAME, VERSION = "dsh-theme-deepsea", "2.1.1"
 STYLE_ID = "dsh-theme-deepsea/styles"
 STAGE_ID = "deepsea-theme-stage"
 
@@ -30,9 +30,9 @@ STAGE_ID = "deepsea-theme-stage"
 # design is dark-first, so client.js also flips a light preference to `dark` once
 # (and restores it on unload) — otherwise a light scheme washes the artwork out.
 TOKEN_MODES = {
-    "--dsw-alias-bg-base": {"dark": "rgba(3,10,20,.55)", "light": "rgba(235,247,252,.6)"},
-    "--dsw-alias-bg-layer-1": {"dark": "rgba(7,20,36,.62)", "light": "rgba(255,255,255,.68)"},
-    "--dsw-alias-bg-layer-2": {"dark": "rgba(10,28,48,.68)", "light": "rgba(240,250,255,.62)"},
+    "--dsw-alias-bg-base": {"dark": "rgba(6,18,32,.42)", "light": "rgba(235,247,252,.6)"},
+    "--dsw-alias-bg-layer-1": {"dark": "rgba(9,26,44,.50)", "light": "rgba(255,255,255,.68)"},
+    "--dsw-alias-bg-layer-2": {"dark": "rgba(13,36,58,.56)", "light": "rgba(240,250,255,.62)"},
     "--dsw-alias-bg-overlay": {"dark": "rgba(4,12,22,.95)", "light": "rgba(248,253,255,.96)"},
     "--dsw-alias-border-l1": {"dark": "rgba(95,227,255,.2)", "light": "rgba(14,90,120,.2)"},
     "--dsw-alias-border-l2": {"dark": "rgba(95,227,255,.34)", "light": "rgba(14,90,120,.34)"},
@@ -43,8 +43,11 @@ TOKEN_MODES = {
     "--dsw-alias-state-idle-primary": {"dark": "#86a8c2", "light": "#5b7c8d"},
     "--dsw-alias-state-success-primary": {"dark": "#7fffd4", "light": "#0f8f6b"},
     "--dsw-alias-state-warn-primary": {"dark": "#e9dfb8", "light": "#a9752a"},
-    "--dsw-specific-sidebar-fill": {"dark": "rgba(4,14,26,.62)", "light": "rgba(232,246,252,.62)"},
+    "--dsw-specific-sidebar-fill": {"dark": "rgba(6,20,36,.50)", "light": "rgba(232,246,252,.62)"},
 }
+
+# Build-time shadow lift (gamma < 1 raises midtones without clipping highlights).
+GAMMA_LIFT = {"backdrop": 0.52, "hero": 0.85}
 
 CLIENT_TEMPLATE = '''window.__ModuleLoader__.load({id:"__NAME__",factory:require=>{
 var module={exports:{}};var exports=module.exports;
@@ -155,6 +158,16 @@ def load_assets() -> dict[str, dict]:
             if not path.exists():
                 raise FileNotFoundError(path)
             raw = path.read_bytes()
+        lift = GAMMA_LIFT.get(key)
+        if lift:
+            from PIL import Image
+            im2 = Image.open(io.BytesIO(raw)).convert("RGBA")
+            lut = [min(255, int(255 * ((i / 255) ** lift) + 0.5)) for i in range(256)]
+            r, g, b, a = im2.split()
+            im2 = Image.merge("RGBA", (r.point(lut), g.point(lut), b.point(lut), a))
+            buf2 = io.BytesIO()
+            im2.save(buf2, "WEBP", quality=90, method=5)
+            raw, w, h = buf2.getvalue(), im2.width, im2.height
         result[key] = {"src": "data:image/webp;base64," + base64.b64encode(raw).decode(), "w": w, "h": h}
     required = {"backdrop", "hero", "ribbon", "pendant", "hourglass", "cat", "lantern"}
     missing = required - result.keys()
@@ -231,7 +244,9 @@ Four pieces, one `ctx.effect` in `apply`:
    coalesce into one `requestAnimationFrame`, and `measure()` repaints a DPR-aware
    (`min(2, devicePixelRatio)`) canvas only when the viewport size changed: hatch lines, a
    radial mask, ~2600 stars from a fixed-seed LCG. Sonar, frame and hero rings are inline
-   SVG; the seven manifest assets are WebP data URIs inside `client.js`. The stage is
+   SVG; the seven manifest assets are WebP data URIs inside `client.js`, and the two
+   background layers get a build-time gamma lift (`GAMMA_LIFT`: backdrop 0.52, hero 0.85)
+   so the scene stays legible through the translucent panels. The stage is
    `pointer-events:none`, so dialogs, portals, tooltips and lightboxes stay interactive.
 5. **Badge** — a React component registered into `shell.overlay` (frame-wide floating layer
    above every column, click-through except the badge itself). It shows `✦ 深海主题` /
