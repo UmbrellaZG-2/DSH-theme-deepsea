@@ -1,0 +1,10 @@
+# 原始超大 PNG 素材，不进仓库（构建用 assets/ 里的 WebP 即可）
+image/
+
+# Python 缓存
+__pycache__/
+*.pyc
+
+# 本地临时
+.tmpdoc/
+*.log

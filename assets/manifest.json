@@ -1,0 +1,59 @@
+{
+  "backdrop": {
+    "file": "backdrop.webp",
+    "w": 1586,
+    "h": 992,
+    "bytes": 47318,
+    "opaque": true
+  },
+  "hero": {
+    "file": "hero.webp",
+    "w": 826,
+    "h": 900,
+    "bytes": 156868,
+    "cut": 0.32
+  },
+  "ribbon": {
+    "file": "ribbon.webp",
+    "w": 828,
+    "h": 760,
+    "bytes": 82706,
+    "cut": 0.846
+  },
+  "pendant": {
+    "file": "pendant.webp",
+    "w": 555,
+    "h": 640,
+    "bytes": 39468,
+    "cut": 0.846
+  },
+  "hourglass": {
+    "file": "hourglass.webp",
+    "w": 356,
+    "h": 560,
+    "bytes": 57804,
+    "cut": 0.568
+  },
+  "cat": {
+    "file": "cat.webp",
+    "w": 335,
+    "h": 400,
+    "bytes": 27856,
+    "cut": 0.531
+  },
+  "lantern": {
+    "file": "lantern.webp",
+    "w": 395,
+    "h": 520,
+    "bytes": 46844,
+    "cut": 0.539
+  },
+  "hero_full": {
+    "file": "hero-full.webp",
+    "w": 1560,
+    "h": 1200,
+    "bytes": 95408,
+    "opaque": true,
+    "composite": true
+  }
+}

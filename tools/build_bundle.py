@@ -1,0 +1,252 @@
+"""Build the self-contained DeepSea DSH bundle from assets/manifest.json.
+
+Delivery model: DeepSea is a pure Web-client skin. The generated `client.js` is
+loaded by the DSH web client module loader; it inserts the stylesheet, stacks the
+theme tokens through `ctx.theme.overrideTokens`, mounts the stage and registers
+the on/off badge into the `shell.overlay` slot. The host half (`index.js`) stays
+empty on purpose: injecting the same stylesheet and runtime a second time through
+`webserver/index-inject` used to ship ~620 KB of inline script per page load and
+leaked the stage on unload.
+"""
+from __future__ import annotations
+
+import base64
+import io
+import json
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+ASSETS, THEME = ROOT / "assets", ROOT / "theme"
+NAME, VERSION = "dsh-theme-deepsea", "2.0.0"
+STYLE_ID = "dsh-theme-deepsea/styles"
+STAGE_ID = "deepsea-theme-stage"
+
+# The 14 canonical tokens of the public theme surface, both colour schemes. The
+# rest of the DeepSea palette has no public override entry point and stays in the
+# stylesheet (see tools/theme.css.txt).
+TOKENS = {
+    "--dsw-alias-bg-base": {"dark": "rgba(4,8,15,.72)", "light": "rgba(240,250,255,.74)"},
+    "--dsw-alias-bg-layer-1": {"dark": "rgba(7,20,36,.4)", "light": "rgba(255,255,255,.62)"},
+    "--dsw-alias-bg-layer-2": {"dark": "rgba(10,28,48,.3)", "light": "rgba(226,244,255,.52)"},
+    "--dsw-alias-bg-overlay": {"dark": "rgba(4,12,22,.95)", "light": "rgba(246,252,255,.96)"},
+    "--dsw-alias-border-l1": {"dark": "rgba(95,227,255,.2)", "light": "rgba(14,90,120,.18)"},
+    "--dsw-alias-border-l2": {"dark": "rgba(95,227,255,.34)", "light": "rgba(14,90,120,.32)"},
+    "--dsw-alias-brand-primary": {"dark": "#5fe3ff", "light": "#0b7f9e"},
+    "--dsw-alias-label-primary": {"dark": "#f4f9fc", "light": "#06202c"},
+    "--dsw-alias-label-secondary": {"dark": "#b3cfe3", "light": "#33566a"},
+    "--dsw-alias-state-error-primary": {"dark": "#ff8f9e", "light": "#c9455a"},
+    "--dsw-alias-state-idle-primary": {"dark": "#86a8c2", "light": "#5b7c8d"},
+    "--dsw-alias-state-success-primary": {"dark": "#7fffd4", "light": "#0f8f6b"},
+    "--dsw-alias-state-warn-primary": {"dark": "#e9dfb8", "light": "#a9752a"},
+    "--dsw-specific-sidebar-fill": {"dark": "#061522", "light": "#e8f6fc"},
+}
+
+CLIENT_TEMPLATE = '''window.__ModuleLoader__.load({id:"__NAME__",factory:require=>{
+var module={exports:{}};var exports=module.exports;
+const React=require("react");
+const h=React.createElement;
+const CSS=__CSS__;
+const RUNTIME=__RUNTIME__;
+const TOKENS=__TOKENS__;
+const STYLE_ID="__STYLE_ID__";
+const MODE_KEY="__NAME__/mode";
+const TEXT={en:{on:"DeepSea",off:"Default skin"},zh:{on:"深海主题",off:"默认皮肤"}};
+let root=null,stage=null,releaseTokens=null,t=key=>key;
+
+function readMode(){try{return localStorage.getItem(MODE_KEY)==="off"}catch(e){return false}}
+function writeMode(off){try{localStorage.setItem(MODE_KEY,off?"off":"on")}catch(e){}}
+
+/** Single owner of the mode: DOM attribute, stage pause, token layer. */
+function setMode(off){
+  if(stage)stage.setMode(off);
+  if(off){if(releaseTokens){releaseTokens();releaseTokens=null}}
+  else if(!releaseTokens&&root)releaseTokens=root.theme.overrideTokens("__NAME__",TOKENS);
+}
+
+function Badge(){
+  const [off,setOff]=React.useState(readMode);
+  React.useEffect(()=>{setMode(off)},[off]);
+  const next=()=>{const value=!off;writeMode(value);setOff(value)};
+  return h("button",{type:"button",className:"ds-badge",role:"switch","aria-checked":!off,
+    "aria-label":t("on"),title:off?t("on"):t("off"),onClick:next},
+    off?"\\u2727 "+t("off"):"\\u2726 "+t("on"));
+}
+
+function apply(context){
+  root=context;
+  context.effect(()=>{
+    const style=document.createElement("style");style.id=STYLE_ID;style.textContent=CSS;document.head.appendChild(style);
+    context.locale.register("theme.deepsea",TEXT);t=context.locale.bind("theme.deepsea");
+    stage=new Function(RUNTIME+";return {mount:dsMount,setMode:dsSetMode};")();
+    const disposeStage=stage.mount();
+    setMode(readMode());
+    const disposeSlot=context.slots.inject("shell.overlay",()=>context.slots.register(
+      {name:"shell.overlay",id:"deepsea-badge",order:900,label:()=>t("on")},Badge));
+    return ()=>{
+      try{disposeSlot&&disposeSlot()}catch(e){}
+      try{disposeStage&&disposeStage()}catch(e){}
+      if(releaseTokens){releaseTokens();releaseTokens=null}
+      stage=null;root=null;style.remove();
+      document.documentElement.removeAttribute("data-deepsea");
+    };
+  },"deepsea: stage + badge");
+}
+exports.apply=apply;exports.inject=["slots","theme","locale"];
+return module.exports}});
+'''
+
+HOST = '''// DeepSea ships as a pure client skin: stylesheet, artwork, theme tokens and the
+// badge all live in client.js (see package.json dsh.client). This host half only
+// exists so the bundle patch row resolves to a module; it injects nothing.
+export function apply() {}
+'''
+
+
+def load_assets() -> dict[str, dict]:
+    manifest = json.loads((ASSETS / "manifest.json").read_text(encoding="utf-8"))
+    result = {}
+    for key, info in manifest.items():
+        if key == "hero_full":
+            continue
+        raw, w, h = None, int(info["w"]), int(info["h"])
+        png = ASSETS / f"{key}.png"
+        if png.exists():
+            try:
+                from PIL import Image
+                im = Image.open(png).convert("RGBA")
+                max_h = 900 if key == "hero" else 760
+                if im.height > max_h:
+                    im = im.resize((max(1, round(im.width * max_h / im.height)), max_h), Image.Resampling.LANCZOS)
+                buf = io.BytesIO(); im.save(buf, "WEBP", lossless=key == "hero", quality=92, method=4)
+                raw, w, h = buf.getvalue(), im.width, im.height
+            except ImportError:
+                pass
+        if raw is None:
+            path = ASSETS / info["file"]
+            if not path.exists():
+                raise FileNotFoundError(path)
+            raw = path.read_bytes()
+        result[key] = {"src": "data:image/webp;base64," + base64.b64encode(raw).decode(), "w": w, "h": h}
+    required = {"backdrop", "hero", "ribbon", "pendant", "hourglass", "cat", "lantern"}
+    missing = required - result.keys()
+    if missing:
+        raise ValueError("manifest missing: " + ", ".join(sorted(missing)))
+    return result
+
+
+def write(path: Path, text: str) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(text if text.endswith("\n") else text + "\n", encoding="utf-8")
+
+
+def main() -> None:
+    assets = json.dumps(load_assets(), separators=(",", ":"))
+    css = (ROOT / "tools" / "theme.css.txt").read_text(encoding="utf-8").strip()
+    runtime = (ROOT / "tools" / "runtime_template.js").read_text(encoding="utf-8").strip().replace("__ASSETS__", assets)
+
+    # The stylesheet is generated as a real file so it can be reviewed and
+    # published on its own; it is embedded once, in the client half only.
+    write(THEME / "skin.css", css)
+
+    client = (
+        CLIENT_TEMPLATE
+        .replace("__CSS__", json.dumps(css))
+        .replace("__RUNTIME__", json.dumps(runtime))
+        .replace("__TOKENS__", json.dumps(TOKENS, indent=2))
+        .replace("__STYLE_ID__", STYLE_ID)
+        .replace("__NAME__", NAME)
+    )
+    write(THEME / "client.js", client)
+    write(THEME / "index.js", HOST)
+    write(THEME / "cordis.patch.yml", "# DeepSea dynamic theme\n- insert:\n    - id: theme-deepsea\n      name: 'dsh-theme-deepsea'\n")
+
+    pkg = {
+        "name": NAME,
+        "version": VERSION,
+        "private": True,
+        "type": "module",
+        "description": "Dynamic deep-ocean stage for DeepSeek Harness.",
+        "icon": "icon.svg",
+        "engines": {"dsh": ">=0.2.2-rc.3"},
+        "exports": {".": "./index.js", "./client": "./client.js", "./locale/*.json": "./locale/*.json", "./icon": "./icon.svg", "./package.json": "./package.json"},
+        "files": ["index.js", "client.js", "skin.css", "cordis.patch.yml", "locale/*.json", "docs", "icon.svg"],
+        "dsh": {"bundle": {"patch": "./cordis.patch.yml"}, "client": {"platform": "web", "immediately": True, "inject": []}},
+    }
+    write(THEME / "package.json", json.dumps(pkg, indent=2))
+    write(THEME / "locale/en.json", json.dumps({"meta": {"title": "DeepSea", "description": "Dynamic deep-ocean stage for DeepSeek Harness.", "detail": "docs/DETAIL.md"}}, indent=2))
+    write(THEME / "locale/zh.json", json.dumps({"meta": {"title": "深海（DeepSea）", "description": "带声呐星图与动态挂件的深海主题。", "detail": "docs/DETAIL.md"}}, ensure_ascii=False, indent=2))
+    write(THEME / "icon.svg", '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#061522"/><circle cx="32" cy="32" r="21" fill="none" stroke="#5fe3ff" stroke-width="3"/><path d="M17 37c10-16 20-16 30 0" fill="none" stroke="#7fffd4" stroke-width="3"/><circle cx="32" cy="21" r="4" fill="#e9dfb8"/></svg>')
+
+    detail = f'''# DeepSea {VERSION}
+
+Pure Web-client skin. `client.js` is loaded by the DSH web client module loader
+(`package.json` → `dsh.client`, modules injected: `slots`, `theme`, `locale`); the host
+half (`index.js`) is intentionally empty — nothing goes through `webserver/index-inject`.
+
+Four pieces, one `ctx.effect` in `apply`:
+
+1. **Stylesheet** — `skin.css` inlined into a `<style>` element (`{STYLE_ID}`): stage
+   geometry, artwork layout, keyframes, scoped scrollbars and the 13 palette tokens the
+   public override surface does not expose.
+2. **Theme tokens** — the 14 canonical `--dsw-alias-*` / `--dsw-specific-*` tokens are
+   stacked with `ctx.theme.overrideTokens("{NAME}", TOKENS)`, both `light` and `dark`
+   values. The base theme stays untouched, the layer composes over it, and disposing the
+   layer restores whatever it covered. DeepSea therefore follows the built-in
+   light/dark preference instead of forcing `color-scheme:dark`.
+3. **Stage** — one fixed `#{STAGE_ID}` element prepended to `<body>`. `ResizeObserver`
+   on `documentElement` plus a `MutationObserver` on `<body>` (layout attributes only)
+   coalesce into one `requestAnimationFrame`; `measure()` reads the reading column
+   (`[class*="_centerCol"]`, fallback `[data-shell-main]`, then the viewport), skips work
+   when the rounded geometry did not change and repaints a DPR-aware
+   (`min(2, devicePixelRatio)`) canvas: hatch lines, a radial mask, ~2600 stars from a
+   fixed-seed LCG. Sonar, frame and hero rings are inline SVG; the seven manifest assets
+   are WebP data URIs inside `client.js`. The stage is `pointer-events:none`, so dialogs,
+   portals, tooltips and lightboxes stay interactive.
+4. **Badge** — a React component registered into `shell.overlay` (frame-wide floating
+   layer above every column, click-through except the badge itself). It shows
+   `✦ 深海主题` / `✧ 默认皮肤`, and its label text comes from `ctx.locale`, so it follows
+   the interface language.
+
+Mode: `dsh-theme-deepsea/mode` in `localStorage` (`"on"` / `"off"`), restored on mount.
+`off` sets `data-deepsea="off"` on `<html>`, disposes the token layer, pauses the stage
+and hides its children, releasing both the palette and the scrollbar skin. Everything —
+stage, stylesheet, token layer, slot entry — is removed when the effect disposes.
+
+Build: `python tools/build_assets.py` then `python tools/build_bundle.py`, then point the
+profile at the generated `theme/` directory (`link:` dependency) and enable
+`theme-deepsea`.
+'''
+    write(THEME / "docs/DETAIL.md", detail)
+
+    readme = f'''# DeepSea · DeepSeek Harness
+
+动态深海主题：HiDPI 浮游星尘、声呐 SVG 星图、角色前后双层光环，以及 ribbon / pendant /
+hourglass / cat / lantern 独立挂件。纯前端皮肤，不改 `app.asar`。
+
+```bash
+python tools/build_assets.py     # 生成 assets/*.webp + manifest.json
+python tools/build_bundle.py     # 生成 theme/ 插件包
+```
+
+## 结构
+
+| 文件 | 作用 |
+| --- | --- |
+| `theme/client.js` | 唯一的运行时：样式、挂件、星尘画布、主题令牌、开关按钮 |
+| `theme/index.js` | 空宿主半，仅用于 bundle patch 行 |
+| `theme/skin.css` | 生成的样式源（与 `client.js` 内嵌的一致，供阅读/发布） |
+| `theme/docs/DETAIL.md` | 实现细节 |
+
+## 使用
+
+在 profile 中把 `theme/` 目录作为 `link:` 依赖安装，并在 `dsh.profile.bundles` 中启用
+`{NAME}`。页面右上角 `✦ 深海主题` / `✧ 默认皮肤` 按钮切换皮肤（`ctx.theme` 令牌层 +
+舞台），选择保存在 `localStorage`（`{NAME}/mode`），重载后保持。禁用插件时舞台、
+样式、令牌层与按钮一并移除，不会残留。
+'''
+    write(THEME / "README.md", readme)
+    print(f"[bundle] {NAME} {VERSION} -> {THEME}")
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>DeepSea stage preview</title>
+  <link rel="stylesheet" href="../theme/skin.css">
+  <style>
+    html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#04080f;font:14px system-ui,"Microsoft YaHei",sans-serif;color:#f4f9fc}
+    ._frame{position:relative;z-index:1;display:grid;grid-template-columns:260px minmax(0,1fr) 280px;height:100%;isolation:isolate}
+    ._sidebarCol,.rightbar{padding:24px 16px}.nav{margin-top:22px;display:grid;gap:8px}.nav div{padding:12px;border-radius:10px;color:#b3cfe3}.nav div:first-child{background:rgba(95,227,255,.13);box-shadow:inset 3px 0 #e9dfb8}
+    ._centerCol{position:relative;min-width:0;padding:54px 7vw 110px;overflow:auto}.messages{max-width:720px;margin:auto;display:grid;gap:22px}.message{padding:16px 18px;line-height:1.7}.message.user{margin-left:auto;max-width:70%;background:rgba(8,24,42,.72);border:1px solid rgba(95,227,255,.26);border-radius:16px}.message.assistant{border-left:2px solid rgba(127,255,212,.6)}
+    ._bottomRow{position:absolute;z-index:2;left:0;right:0;bottom:20px;padding:0 8vw}.composer{padding:15px 18px;border-radius:16px;background:rgba(8,24,42,.72);border:1px solid rgba(95,227,255,.32);color:#86a8c2}.rightbar{border-left:1px solid rgba(95,227,255,.16);background:rgba(6,21,34,.72)}
+  </style>
+</head>
+<body data-ds-dark-theme>
+  <div class="_frame">
+    <aside class="_sidebarCol"><strong>DeepSeek Harness</strong><div class="nav"><div>✦ 深海观测站</div><div>鲸歌草稿</div><div>声呐记录</div><div>设置</div></div></aside>
+    <main class="_centerCol"><div class="messages"><div class="message user">请展示动态深海舞台的层次和阅读区域。</div><div class="message assistant"><h2>DeepSea live stage</h2><p>中央阅读幕帘、HiDPI 浮游星尘、声呐星图和前后双层光环会随窗口尺寸重新贴合。</p><p>拖动窗口或调整右侧栏宽度，舞台会继续锁定在主对话列。</p></div></div><div class="_bottomRow"><div class="composer">输入消息…</div></div></main>
+    <aside class="rightbar"><strong>预览面板</strong><p>右侧栏保持可读底色。</p></aside>
+  </div>
+  <script src="../theme/runtime.js"></script>
+</body>
+</html>
