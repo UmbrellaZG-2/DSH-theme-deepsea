@@ -11,7 +11,7 @@ html:not([data-deepsea="off"]) body:not([data-ds-dark-theme]){--dsh-skin:deepsea
    so no host element is measured and no host class name is addressed: what shows
    the artwork is the theme's translucent token values, not per-surface rules.
    Only public ARIA attributes are matched below (dialogs / portals). */
-html:not([data-deepsea="off"]){background:#071b2c!important}
+html:not([data-deepsea="off"]){background:#0a2338!important}
 html:not([data-deepsea="off"]) body,html:not([data-deepsea="off"]) #root{background:transparent!important}
 html:not([data-deepsea="off"]) [role="dialog"],html:not([data-deepsea="off"]) [aria-modal="true"],html:not([data-deepsea="off"]) [data-radix-popper-content-wrapper],html:not([data-deepsea="off"]) [data-floating-ui-portal]{background:var(--dsw-alias-bg-overlay)!important}
 html:not([data-deepsea="off"]) *{scrollbar-width:thin;scrollbar-color:rgba(95,227,255,.45) transparent}
@@ -27,7 +27,7 @@ html:not([data-deepsea="off"]) *::-webkit-scrollbar-thumb{background:linear-grad
 html[data-deepsea="off"] .ds-badge{color:#b3cfe3;border-color:rgba(179,207,227,.4);background:rgba(5,18,32,.62)}
 
 /* Stage */
-#deepsea-theme-stage{position:fixed!important;inset:0!important;z-index:-1!important;overflow:hidden!important;pointer-events:none!important;container-type:size;background:#071b2c;transition:background .28s ease;isolation:isolate}
+#deepsea-theme-stage{position:fixed!important;inset:0!important;z-index:-1!important;overflow:hidden!important;pointer-events:none!important;container-type:size;background:#0a2338;transition:background .28s ease;isolation:isolate}
 html[data-deepsea="off"] #deepsea-theme-stage{background:transparent}
 html[data-deepsea="off"] #deepsea-theme-stage>*{visibility:hidden}
 #deepsea-theme-stage>*{position:absolute;inset:0;width:100%;height:100%}
