@@ -17,20 +17,25 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 ASSETS, THEME = ROOT / "assets", ROOT / "theme"
-NAME, VERSION = "dsh-theme-deepsea", "2.0.0"
+NAME, VERSION = "dsh-theme-deepsea", "2.1.0"
 STYLE_ID = "dsh-theme-deepsea/styles"
 STAGE_ID = "deepsea-theme-stage"
 
 # The 14 canonical tokens of the public theme surface, both colour schemes. The
 # rest of the DeepSea palette has no public override entry point and stays in the
 # stylesheet (see tools/theme.css.txt).
-TOKENS = {
-    "--dsw-alias-bg-base": {"dark": "rgba(4,8,15,.72)", "light": "rgba(240,250,255,.74)"},
-    "--dsw-alias-bg-layer-1": {"dark": "rgba(7,20,36,.4)", "light": "rgba(255,255,255,.62)"},
-    "--dsw-alias-bg-layer-2": {"dark": "rgba(10,28,48,.3)", "light": "rgba(226,244,255,.52)"},
-    "--dsw-alias-bg-overlay": {"dark": "rgba(4,12,22,.95)", "light": "rgba(246,252,255,.96)"},
-    "--dsw-alias-border-l1": {"dark": "rgba(95,227,255,.2)", "light": "rgba(14,90,120,.18)"},
-    "--dsw-alias-border-l2": {"dark": "rgba(95,227,255,.34)", "light": "rgba(14,90,120,.32)"},
+# Token overrides, stacked with ctx.theme.overrideTokens (the documented way for a
+# third-party skin: layers fold into whichever built-in theme is active, per scheme).
+# Alpha values are what let the full-viewport stage show through the panels. The
+# design is dark-first, so client.js also flips a light preference to `dark` once
+# (and restores it on unload) — otherwise a light scheme washes the artwork out.
+TOKEN_MODES = {
+    "--dsw-alias-bg-base": {"dark": "rgba(3,10,20,.55)", "light": "rgba(235,247,252,.6)"},
+    "--dsw-alias-bg-layer-1": {"dark": "rgba(7,20,36,.62)", "light": "rgba(255,255,255,.68)"},
+    "--dsw-alias-bg-layer-2": {"dark": "rgba(10,28,48,.68)", "light": "rgba(240,250,255,.62)"},
+    "--dsw-alias-bg-overlay": {"dark": "rgba(4,12,22,.95)", "light": "rgba(248,253,255,.96)"},
+    "--dsw-alias-border-l1": {"dark": "rgba(95,227,255,.2)", "light": "rgba(14,90,120,.2)"},
+    "--dsw-alias-border-l2": {"dark": "rgba(95,227,255,.34)", "light": "rgba(14,90,120,.34)"},
     "--dsw-alias-brand-primary": {"dark": "#5fe3ff", "light": "#0b7f9e"},
     "--dsw-alias-label-primary": {"dark": "#f4f9fc", "light": "#06202c"},
     "--dsw-alias-label-secondary": {"dark": "#b3cfe3", "light": "#33566a"},
@@ -38,7 +43,7 @@ TOKENS = {
     "--dsw-alias-state-idle-primary": {"dark": "#86a8c2", "light": "#5b7c8d"},
     "--dsw-alias-state-success-primary": {"dark": "#7fffd4", "light": "#0f8f6b"},
     "--dsw-alias-state-warn-primary": {"dark": "#e9dfb8", "light": "#a9752a"},
-    "--dsw-specific-sidebar-fill": {"dark": "#061522", "light": "#e8f6fc"},
+    "--dsw-specific-sidebar-fill": {"dark": "rgba(4,14,26,.62)", "light": "rgba(232,246,252,.62)"},
 }
 
 CLIENT_TEMPLATE = '''window.__ModuleLoader__.load({id:"__NAME__",factory:require=>{
@@ -47,20 +52,42 @@ const React=require("react");
 const h=React.createElement;
 const CSS=__CSS__;
 const RUNTIME=__RUNTIME__;
-const TOKENS=__TOKENS__;
+const TOKEN_MODES=__TOKENS__;
 const STYLE_ID="__STYLE_ID__";
 const MODE_KEY="__NAME__/mode";
 const TEXT={en:{on:"DeepSea",off:"Default skin"},zh:{on:"深海主题",off:"默认皮肤"}};
-let root=null,stage=null,releaseTokens=null,t=key=>key;
+let root=null,stage=null,theme=null,releaseTokens=null,prevPreference=null,t=key=>key;
 
 function readMode(){try{return localStorage.getItem(MODE_KEY)==="off"}catch(e){return false}}
 function writeMode(off){try{localStorage.setItem(MODE_KEY,off?"off":"on")}catch(e){}}
 
+/* The design is dark-first: on first activation of a light preference, switch to
+   the built-in `dark` theme once and remember the previous preference so the
+   unload path can put it back. setTheme(dark) is the documented preference write. */
+function preferDark(){
+  if(prevPreference!==null||!theme)return;
+  const snapshot=theme.getTheme&&theme.getTheme();
+  if(snapshot&&snapshot.active&&snapshot.active.colorScheme!=="dark"){
+    prevPreference=snapshot.preference;
+    try{theme.setTheme("dark")}catch(e){prevPreference=null}
+  }
+}
+function restorePreference(){
+  if(prevPreference===null||!theme)return;
+  const restore=prevPreference;prevPreference=null;
+  try{theme.setTheme(restore)}catch(e){}
+}
+
 /** Single owner of the mode: DOM attribute, stage pause, token layer. */
 function setMode(off){
   if(stage)stage.setMode(off);
-  if(off){if(releaseTokens){releaseTokens();releaseTokens=null}}
-  else if(!releaseTokens&&root)releaseTokens=root.theme.overrideTokens("__NAME__",TOKENS);
+  if(off){
+    if(releaseTokens){releaseTokens();releaseTokens=null}
+    restorePreference();
+  }else{
+    if(!releaseTokens&&theme)releaseTokens=theme.overrideTokens("__NAME__",TOKEN_MODES);
+    preferDark();
+  }
 }
 
 function Badge(){
@@ -69,7 +96,7 @@ function Badge(){
   const next=()=>{const value=!off;writeMode(value);setOff(value)};
   return h("button",{type:"button",className:"ds-badge",role:"switch","aria-checked":!off,
     "aria-label":t("on"),title:off?t("on"):t("off"),onClick:next},
-    off?"\\u2727 "+t("off"):"\\u2726 "+t("on"));
+    off?"\u2727 "+t("off"):"\u2726 "+t("on"));
 }
 
 function apply(context){
@@ -79,14 +106,16 @@ function apply(context){
     context.locale.register("theme.deepsea",TEXT);t=context.locale.bind("theme.deepsea");
     stage=new Function(RUNTIME+";return {mount:dsMount,setMode:dsSetMode};")();
     const disposeStage=stage.mount();
+    theme=context.theme||null;
     setMode(readMode());
     const disposeSlot=context.slots.inject("shell.overlay",()=>context.slots.register(
       {name:"shell.overlay",id:"deepsea-badge",order:900,label:()=>t("on")},Badge));
     return ()=>{
       try{disposeSlot&&disposeSlot()}catch(e){}
       try{disposeStage&&disposeStage()}catch(e){}
-      if(releaseTokens){releaseTokens();releaseTokens=null}
-      stage=null;root=null;style.remove();
+      if(releaseTokens){try{releaseTokens()}catch(e){}releaseTokens=null}
+      restorePreference();
+      stage=null;root=null;theme=null;style.remove();
       document.documentElement.removeAttribute("data-deepsea");
     };
   },"deepsea: stage + badge");
@@ -152,7 +181,7 @@ def main() -> None:
         CLIENT_TEMPLATE
         .replace("__CSS__", json.dumps(css))
         .replace("__RUNTIME__", json.dumps(runtime))
-        .replace("__TOKENS__", json.dumps(TOKENS, indent=2))
+        .replace("__TOKENS__", json.dumps(TOKEN_MODES, indent=2))
         .replace("__STYLE_ID__", STYLE_ID)
         .replace("__NAME__", NAME)
     )
@@ -185,32 +214,35 @@ half (`index.js`) is intentionally empty — nothing goes through `webserver/ind
 
 Four pieces, one `ctx.effect` in `apply`:
 
-1. **Stylesheet** — `skin.css` inlined into a `<style>` element (`{STYLE_ID}`): stage
-   geometry, artwork layout, keyframes, scoped scrollbars and the 13 palette tokens the
-   public override surface does not expose.
+1. **Stylesheet** — `skin.css` inlined into a `<style>` element (`dsh-theme-deepsea/styles`):
+   stage geometry, artwork layout, keyframes, scoped scrollbars and the 13 palette tokens
+   the public override surface does not expose (a dark set and a light set).
 2. **Theme tokens** — the 14 canonical `--dsw-alias-*` / `--dsw-specific-*` tokens are
-   stacked with `ctx.theme.overrideTokens("{NAME}", TOKENS)`, both `light` and `dark`
-   values. The base theme stays untouched, the layer composes over it, and disposing the
-   layer restores whatever it covered. DeepSea therefore follows the built-in
-   light/dark preference instead of forcing `color-scheme:dark`.
-3. **Stage** — one fixed `#{STAGE_ID}` element prepended to `<body>`. `ResizeObserver`
-   on `documentElement` plus a `MutationObserver` on `<body>` (layout attributes only)
-   coalesce into one `requestAnimationFrame`; `measure()` reads the reading column
-   (`[class*="_centerCol"]`, fallback `[data-shell-main]`, then the viewport), skips work
-   when the rounded geometry did not change and repaints a DPR-aware
-   (`min(2, devicePixelRatio)`) canvas: hatch lines, a radial mask, ~2600 stars from a
-   fixed-seed LCG. Sonar, frame and hero rings are inline SVG; the seven manifest assets
-   are WebP data URIs inside `client.js`. The stage is `pointer-events:none`, so dialogs,
-   portals, tooltips and lightboxes stay interactive.
-4. **Badge** — a React component registered into `shell.overlay` (frame-wide floating
-   layer above every column, click-through except the badge itself). It shows
-   `✦ 深海主题` / `✧ 默认皮肤`, and its label text comes from `ctx.locale`, so it follows
-   the interface language.
+   stacked with `ctx.theme.overrideTokens("dsh-theme-deepsea", TOKEN_MODES)`, both `light`
+   and `dark` values; the base theme stays untouched and disposing the layer restores
+   whatever it covered. The tokens are translucent so the stage shows through the panels.
+3. **Dark-first preference** — the design is a deep-sea dark skin, so on first activation a
+   light preference is switched once with `ctx.theme.setTheme("dark")` (the documented
+   preference write entry) and the previous preference is remembered; switching the skin
+   off or unloading restores it. No `color-scheme:dark` CSS is forced anywhere.
+4. **Stage** — one fixed, **full-viewport** `#deepsea-theme-stage` prepended to `<body>` at
+   `z-index:-1`. No host element is measured and no host class name is addressed: geometry
+   is `inset:0` in CSS, a `ResizeObserver` on `documentElement` plus a `resize` listener
+   coalesce into one `requestAnimationFrame`, and `measure()` repaints a DPR-aware
+   (`min(2, devicePixelRatio)`) canvas only when the viewport size changed: hatch lines, a
+   radial mask, ~2600 stars from a fixed-seed LCG. Sonar, frame and hero rings are inline
+   SVG; the seven manifest assets are WebP data URIs inside `client.js`. The stage is
+   `pointer-events:none`, so dialogs, portals, tooltips and lightboxes stay interactive.
+5. **Badge** — a React component registered into `shell.overlay` (frame-wide floating layer
+   above every column, click-through except the badge itself). It shows `✦ 深海主题` /
+   `✧ 默认皮肤`, and its label text comes from `ctx.locale`, so it follows the interface
+   language.
 
-Mode: `dsh-theme-deepsea/mode` in `localStorage` (`"on"` / `"off"`), restored on mount.
-`off` sets `data-deepsea="off"` on `<html>`, disposes the token layer, pauses the stage
-and hides its children, releasing both the palette and the scrollbar skin. Everything —
-stage, stylesheet, token layer, slot entry — is removed when the effect disposes.
+Mode: `dsh-theme-deepsea/mode` in `localStorage` ("on" / "off"), restored on mount. `off`
+sets `data-deepsea="off"` on `<html>`, disposes the token layer, restores the previous
+preference, pauses the stage and hides its children, releasing both the palette and the
+scrollbar skin. Everything — stage, stylesheet, token layer, slot entry, preference — is
+removed when the effect disposes.
 
 Build: `python tools/build_assets.py` then `python tools/build_bundle.py`, then point the
 profile at the generated `theme/` directory (`link:` dependency) and enable

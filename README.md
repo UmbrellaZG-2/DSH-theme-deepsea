@@ -39,7 +39,7 @@ npm install "<repo>/theme"          # 或 package.json 里写 "dsh-theme-deepsea
 ```bash
 python tools/build_assets.py     # assets/*.webp + manifest.json（需要 image/ 原始 PNG）
 python tools/build_bundle.py     # theme/ 插件包
-node tools/smoke_test.mjs        # 无浏览器冒烟测试：35 条断言
+node tools/smoke_test.mjs        # 无浏览器冒烟测试：39 条断言
 ```
 
 `theme/` 是生成产物，但仓库里保留它，方便直接 `link:` 安装；改样式请改
@@ -48,9 +48,11 @@ node tools/smoke_test.mjs        # 无浏览器冒烟测试：35 条断言
 
 ## 设计要点
 
-- 14 个规范 token（`--dsw-alias-*` / `--dsw-specific-sidebar-fill`，light + dark 双值）通过
-  `ctx.theme.overrideTokens` 叠加，内置浅色/深色偏好仍然有效；CSS 里只保留公共面未暴露的
-  调色变量。
+- 14 个规范 token（`--dsw-alias-*` / `--dsw-specific-sidebar-fill`，light + dark 双值，带透明度）
+  通过 `ctx.theme.overrideTokens` 叠加，面板因此是半透明的，海底画面能透上来；CSS 里只保留
+  公共面未暴露的调色变量，不写任何宿主内部类名。
+- **深色优先**：这是深海暗色皮肤，首次启用时如果当前外观是浅色，会用 `ctx.theme.setTheme("dark")`
+  切到内置深色主题（并记住原偏好，关闭/卸载时还原）。想回到浅色：设置 → 通用 → 外观。
 - 开关注册进 `shell.overlay`（框架级浮层、默认 click-through），文案走 `ctx.locale`。
-- 舞台是指针穿透的固定层，`ResizeObserver` + `MutationObserver` 合并到单个 rAF，几何不变
-  时不重绘。
+- 舞台是**铺满窗口**的指针穿透固定层（`z-index:-1`），`inset:0` 由 CSS 给定，只监听
+  `ResizeObserver` + `resize` 合并到单个 rAF，尺寸不变不重绘。

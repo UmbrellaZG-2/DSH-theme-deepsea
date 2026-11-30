@@ -1,20 +1,18 @@
 /* DeepSea 2.0 — artwork, stage geometry and the tokens the public theme surface
-   does not expose. The 14 canonical `--dsw-alias-*` / `--dsw-specific-*` tokens
-   are NOT here: they are stacked through ctx.theme.overrideTokens (client.js) so
-   the built-in light/dark preference keeps control of them. */
-html:not([data-deepsea="off"]),html:not([data-deepsea="off"]) body,html:not([data-deepsea="off"]) body[data-ds-dark-theme]{--dsh-skin:deepsea;--dsw-alias-bg-layer-3:rgba(13,34,56,.2)!important;--dsw-specific-menu:rgba(5,16,30,.96)!important;--dsw-specific-input-major:rgba(8,24,42,.62)!important;--dsw-alias-label-tertiary:#86a8c2!important;--dsw-alias-label-caption:#6f93ad!important;--dsw-alias-label-primary-foreground:#04121c!important;--dsw-alias-button-primary-fill:#5fe3ff!important;--dsw-alias-button-primary-hover:#7fffd4!important;--dsw-alias-link:#8fe9ff!important;--dsw-focus-ring-color:rgba(95,227,255,.7)!important;--dsw-alias-border-l3:rgba(167,139,255,.3)!important;--dsw-alias-border-l4:rgba(233,223,184,.18)!important}
+   does not expose. The 14 canonical `--dsw-alias-*` / `--dsw-specific-*` tokens are
+   NOT here: they are stacked through ctx.theme.overrideTokens (client.js), so the
+   active built-in scheme keeps control of them and both light and dark get values.
+   The skin is dark-first: client.js flips a light preference to `dark` on enable
+   and restores it on unload. */
+html:not([data-deepsea="off"]) body[data-ds-dark-theme]{--dsh-skin:deepsea;--dsw-alias-bg-layer-3:rgba(13,34,56,.2)!important;--dsw-specific-menu:rgba(5,16,30,.96)!important;--dsw-specific-input-major:rgba(8,24,42,.62)!important;--dsw-alias-label-tertiary:#86a8c2!important;--dsw-alias-label-caption:#6f93ad!important;--dsw-alias-label-primary-foreground:#04121c!important;--dsw-alias-button-primary-fill:#5fe3ff!important;--dsw-alias-button-primary-hover:#7fffd4!important;--dsw-alias-link:#8fe9ff!important;--dsw-focus-ring-color:rgba(95,227,255,.7)!important;--dsw-alias-border-l3:rgba(167,139,255,.3)!important;--dsw-alias-border-l4:rgba(233,223,184,.18)!important}
+html:not([data-deepsea="off"]) body:not([data-ds-dark-theme]){--dsh-skin:deepsea;--dsw-alias-bg-layer-3:rgba(255,255,255,.5)!important;--dsw-specific-menu:rgba(248,253,255,.96)!important;--dsw-specific-input-major:rgba(255,255,255,.72)!important;--dsw-alias-label-tertiary:#50738a!important;--dsw-alias-label-caption:#66869a!important;--dsw-alias-label-primary-foreground:#ffffff!important;--dsw-alias-button-primary-fill:#0b7f9e!important;--dsw-alias-button-primary-hover:#0f96b8!important;--dsw-alias-link:#0b7f9e!important;--dsw-focus-ring-color:rgba(11,127,158,.55)!important;--dsw-alias-border-l3:rgba(95,163,190,.3)!important;--dsw-alias-border-l4:rgba(120,140,150,.2)!important}
 
-/* Only the reading column must be see-through: the stage is a fixed element behind
-   #root and carries its own reading veil, so an opaque column surface would hide
-   the artwork. Two host layout surfaces are still addressed by name (the hash
-   suffix survives upstream rebuilds): `_centerCol` for transparency and geometry,
-   `_sidebarCol` only to scope the active-state marker. If upstream renames them
-   the artwork stays behind an opaque column and the marker disappears — the
-   layout never misplaces. Sidebar fill, bubble and composer colours come from
-   the token layer, and dialogs/portals are matched by public ARIA attributes. */
+/* The stage is a fixed, full-viewport layer behind everything (negative z-index),
+   so no host element is measured and no host class name is addressed: what shows
+   the artwork is the theme's translucent token values, not per-surface rules.
+   Only public ARIA attributes are matched below (dialogs / portals). */
+html:not([data-deepsea="off"]){background:#04080f!important}
 html:not([data-deepsea="off"]) body,html:not([data-deepsea="off"]) #root{background:transparent!important}
-html:not([data-deepsea="off"]) [class*="_centerCol"]{background:transparent!important}
-html:not([data-deepsea="off"]) [class*="_sidebarCol"] [aria-current="true"],html:not([data-deepsea="off"]) [class*="_sidebarCol"] [data-active="true"]{box-shadow:inset 3px 0 #e9dfb8,inset 7px 0 #5fe3ff!important;background:rgba(95,227,255,.13)!important}
 html:not([data-deepsea="off"]) [role="dialog"],html:not([data-deepsea="off"]) [aria-modal="true"],html:not([data-deepsea="off"]) [data-radix-popper-content-wrapper],html:not([data-deepsea="off"]) [data-floating-ui-portal]{background:var(--dsw-alias-bg-overlay)!important}
 html:not([data-deepsea="off"]) *{scrollbar-width:thin;scrollbar-color:rgba(95,227,255,.45) transparent}
 html:not([data-deepsea="off"]) *::-webkit-scrollbar{width:9px;height:9px}
@@ -29,7 +27,7 @@ html:not([data-deepsea="off"]) *::-webkit-scrollbar-thumb{background:linear-grad
 html[data-deepsea="off"] .ds-badge{color:#b3cfe3;border-color:rgba(179,207,227,.4);background:rgba(5,18,32,.62)}
 
 /* Stage */
-#deepsea-theme-stage{position:fixed!important;z-index:0!important;overflow:hidden!important;pointer-events:none!important;container-type:size;background:#04080f;transition:background .28s ease;isolation:isolate}
+#deepsea-theme-stage{position:fixed!important;inset:0!important;z-index:-1!important;overflow:hidden!important;pointer-events:none!important;container-type:size;background:#04080f;transition:background .28s ease;isolation:isolate}
 html[data-deepsea="off"] #deepsea-theme-stage{background:transparent}
 html[data-deepsea="off"] #deepsea-theme-stage>*{visibility:hidden}
 #deepsea-theme-stage>*{position:absolute;inset:0;width:100%;height:100%}

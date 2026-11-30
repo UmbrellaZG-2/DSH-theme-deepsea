@@ -79,10 +79,19 @@ const React = {
 // --- DSH service stubs -----------------------------------------------------
 const layers = [], slotCalls = [], localeRegs = [], localeText = {}, disposers = [];
 const themeStub = {
+  preference: "light",
+  colorScheme: "light",
+  setThemeCalls: [],
   overrideTokens(source, tokens) {
     const layer = { source, tokens, disposed: false };
     layers.push(layer);
     return () => { layer.disposed = true; };
+  },
+  getTheme() { return { preference: themeStub.preference, active: { id: themeStub.preference, colorScheme: themeStub.colorScheme } }; },
+  setTheme(id) {
+    themeStub.setThemeCalls.push(id);
+    themeStub.preference = id;
+    themeStub.colorScheme = id === "dark" ? "dark" : "light";
   },
 };
 const localeStub = {
@@ -145,11 +154,14 @@ assert(!/color-scheme:dark/.test(style.textContent), "no forced color-scheme:dar
 assert(bodyKids.length === 1 && bodyKids[0].id === "deepsea-theme-stage", "stage mounted once at top of body");
 assert(!attrs.has("data-deepsea"), "on by default (no data-deepsea)");
 
-// 3. token layer + slot + locale
-const layer = layers[0];
-assert(!!layer && layer.source === "dsh-theme-deepsea", "theme.overrideTokens called with the package id");
-assert(Object.keys(layer.tokens).length === 14, "token layer carries all 14 canonical tokens");
-assert(Object.values(layer.tokens).every((t) => typeof t.light === "string" && typeof t.dark === "string"), "every token has light + dark");
+// 3. token layer + dark-first preference + slot + locale
+const layer0 = layers[0];
+assert(!!layer0 && layer0.source === "dsh-theme-deepsea", "theme.overrideTokens called with the package id");
+assert(Object.keys(layer0.tokens).length === 14, "token layer carries all 14 canonical tokens");
+assert(Object.values(layer0.tokens).every((t) => typeof t.light === "string" && typeof t.dark === "string"), "every token has light + dark values");
+assert(JSON.stringify(themeStub.setThemeCalls) === '["dark"]' && themeStub.preference === "dark", "light preference flipped to dark exactly once");
+assert(!/_centerCol|_sidebarCol|data-shell-main|_mainPanel|_bottomRow/.test(code + style.textContent), "no host-internal class names anywhere");
+assert(/inset:0!important/.test(style.textContent) && /z-index:-1!important/.test(style.textContent), "stage is a full-viewport layer behind content");
 assert(slotCalls.includes("shell.overlay"), "badge injected into shell.overlay");
 const cfg = slotCalls.find((c) => typeof c === "object");
 assert(cfg.id === "deepsea-badge" && cfg.order === 900, "badge registered as deepsea-badge/order 900");
@@ -166,6 +178,7 @@ latestBadge.click();
 assert(attrs.get("data-deepsea") === "off", "click sets data-deepsea=off");
 assert(store.get("dsh-theme-deepsea/mode") === "off", "click persists mode=off");
 assert(layers[0].disposed === true && layers.length === 1, "off disposes the token layer");
+assert(JSON.stringify(themeStub.setThemeCalls) === '["dark","light"]' && themeStub.preference === "light", "off restores the previous preference");
 assert(latestBadge.textContent === "✧ Default skin", "badge shows the off label (en)");
 
 // 5. toggle back on -> layer stacked again
@@ -180,7 +193,7 @@ assert(bodyKids[0].removed === true, "cleanup removes the stage art");
 assert(!attrs.has("data-deepsea"), "cleanup releases data-deepsea");
 assert(cfg.disposed === true, "cleanup disposes the slot entry");
 assert(layers[1].disposed === true, "cleanup disposes the active token layer");
-assert(log.includes("ro.disconnect") && log.includes("mo.disconnect"), "cleanup disconnects both observers");
+assert(log.includes("ro.disconnect") && !/MutationObserver/.test(code), "cleanup disconnects the resize observer (no MutationObserver left)");
 
 // 7. remount honours the persisted off state, without a token layer
 bodyKids = []; document.head.children = []; layers.length = 0;
