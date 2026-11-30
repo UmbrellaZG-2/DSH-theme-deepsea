@@ -1,4 +1,10 @@
-# DeepSea · DeepSeek Harness 深海主题
+# DeepSea
+
+![布局示意](docs/preview-layout.png)
+
+> 上图为构建产物合成的布局示意图（非真实截图）。
+
+**DeepSeek Harness 深海主题**
 
 动态深海皮肤：HiDPI 浮游星尘、声呐 SVG 星图、角色前后双层光环，以及 ribbon / pendant /
 hourglass / cat / lantern 独立挂件。纯前端 Client 皮肤，不修改 `app.asar`。
