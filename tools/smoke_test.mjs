@@ -161,8 +161,7 @@ assert(Object.keys(layer0.tokens).length === 14, "token layer carries all 14 can
 assert(Object.values(layer0.tokens).every((t) => typeof t.light === "string" && typeof t.dark === "string"), "every token has light + dark values");
 assert(JSON.stringify(themeStub.setThemeCalls) === '["dark"]' && themeStub.preference === "dark", "light preference flipped to dark exactly once");
 assert(!/_centerCol|_sidebarCol|data-shell-main|_mainPanel|_bottomRow/.test(code + style.textContent), "no host-internal class names anywhere");
-assert(/position:\s*fixed\s*!important/.test(style.textContent) && /z-index:\s*-1\s*!important/.test(style.textContent), "stage is a fixed layer behind content (geometry set by runtime)");
-assert(/getBoundingClientRect/.test(code) && /ResizeObserver/.test(code) && /data-rightbar-col/.test(code) && /data-windows-titlebar/.test(code), "runtime probes host geometry and reflows on resize");
+assert(/inset:0!important/.test(style.textContent) && /z-index:-1!important/.test(style.textContent), "stage is a full-viewport layer behind content");
 assert(slotCalls.includes("shell.overlay"), "badge injected into shell.overlay");
 const cfg = slotCalls.find((c) => typeof c === "object");
 assert(cfg.id === "deepsea-badge" && cfg.order === 900, "badge registered as deepsea-badge/order 900");

@@ -17,21 +17,16 @@ Four pieces, one `ctx.effect` in `apply`:
    light preference is switched once with `ctx.theme.setTheme("dark")` (the documented
    preference write entry) and the previous preference is remembered; switching the skin
    off or unloading restores it. No `color-scheme:dark` CSS is forced anywhere.
-4. **Stage** — one fixed `#deepsea-theme-stage` prepended to `<body>` at `z-index:-1`. No
-   host *hash* class name is ever addressed: geometry is derived only from public host
-   attributes (`html[data-windows-titlebar]`, `--dsh-windows-titlebar-height`,
-   `--dsh-windows-sidebar-width`, `[data-rightbar-col]`, the `aside`/`nav` column
-   `getBoundingClientRect()`), so the stage snaps to the real main-content rectangle and
-   falls back to full-bleed `inset:0` when no sidebar is found. A `ResizeObserver` on the
-   documentElement / frame columns plus a `resize` listener coalesce into one
-   `requestAnimationFrame`; `measure()` writes `left/top/width/height` and repaints a
-   HiDPI (`min(3, devicePixelRatio)`) canvas on a `1600×1000` logical grid (`slice`-fit),
-   drawing a 45° lattice, a galaxy band, micro-dust and four-point gem stars. Sonar, frame
-   and hero rings are inline SVG sharing that coordinate space; the seven manifest assets
-   are WebP data URIs inside `client.js`, and the two background layers get a gentle
-   build-time gamma lift (`GAMMA_LIFT`: backdrop 0.86, hero 0.9) so the scene stays
-   legible without washing out. The stage is `pointer-events:none`, so dialogs, portals,
-   tooltips and lightboxes stay interactive.
+4. **Stage** — one fixed, **full-viewport** `#deepsea-theme-stage` prepended to `<body>` at
+   `z-index:-1`. No host element is measured and no host class name is addressed: geometry
+   is `inset:0` in CSS, a `ResizeObserver` on `documentElement` plus a `resize` listener
+   coalesce into one `requestAnimationFrame`, and `measure()` repaints a DPR-aware
+   (`min(2, devicePixelRatio)`) canvas only when the viewport size changed: hatch lines, a
+   radial mask, ~2600 stars from a fixed-seed LCG. Sonar, frame and hero rings are inline
+   SVG; the seven manifest assets are WebP data URIs inside `client.js`, and the two
+   background layers get a build-time gamma lift (`GAMMA_LIFT`: backdrop 0.44, hero 0.75)
+   so the scene stays legible through the translucent panels. The stage is
+   `pointer-events:none`, so dialogs, portals, tooltips and lightboxes stay interactive.
 5. **Badge** — a React component registered into `shell.overlay` (frame-wide floating layer
    above every column, click-through except the badge itself). It shows `✦ 深海主题` /
    `✧ 默认皮肤`, and its label text comes from `ctx.locale`, so it follows the interface

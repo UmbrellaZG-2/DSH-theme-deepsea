@@ -3,195 +3,22 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>DeepSea live stage preview</title>
-  <!-- 直接加载生成的皮肤样式与 client.js，浏览器打开即可验收全部动画、3D 光环与布局贴合 -->
+  <title>DeepSea stage preview</title>
   <link rel="stylesheet" href="../theme/skin.css">
   <style>
-    html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; font: 14px system-ui, "Microsoft YaHei", sans-serif; color: #f4f9fc; }
-    /* 模拟 DSH 的三列布局：左侧栏 / 主内容 / 右侧栏。主内容列透明，让固定的深海舞台透出 */
-    .frame { position: relative; z-index: 1; display: grid; grid-template-columns: 260px minmax(0, 1fr) 280px; height: 100vh; isolation: isolate; transition: grid-template-columns .28s ease; }
-    .frame.collapsed { grid-template-columns: 0 minmax(0, 1fr) 280px; }
-    .frame.no-rightbar { grid-template-columns: 260px minmax(0, 1fr) 0; }
-    .frame.collapsed.no-rightbar { grid-template-columns: 0 minmax(0, 1fr) 0; }
-
-    ._sidebarCol { box-sizing: border-box; height: 100%; padding: 26px 16px; background: linear-gradient(180deg, #0e1f34 0%, #0b1a2c 55%, #091523 100%); border-right: 1px solid rgba(95, 227, 255, .16); overflow: hidden; }
-    .frame.collapsed ._sidebarCol { width: 0; min-width: 0; padding: 0; overflow: hidden; border-right: 0; }
-    ._sidebarCol strong { color: #eaf6ff; letter-spacing: .04em; }
-    .nav { margin-top: 22px; display: grid; gap: 8px; }
-    .nav div { padding: 12px; border-radius: 10px; color: #b3cfe3; }
-    .nav div:first-child { background: rgba(95, 227, 255, .13); box-shadow: inset 3px 0 #e9dfb8; }
-
-    ._centerCol { position: relative; min-width: 0; height: 100vh; padding: 54px 6vw 130px; overflow: auto; box-sizing: border-box; }
-    .messages { max-width: 720px; margin: auto; display: grid; gap: 22px; }
-    .message { padding: 16px 18px; line-height: 1.7; }
-    .message.user { margin-left: auto; max-width: 70%; background: rgba(8, 24, 42, .72); border: 1px solid rgba(95, 227, 255, .26); border-radius: 16px; }
-    .message.assistant { border-left: 2px solid rgba(127, 255, 212, .6); }
-    .message h2 { margin: 4px 0 10px; font-size: 22px; color: #eaf6ff; }
-
-    [data-shell-bottom] { position: absolute; z-index: 2; left: 0; right: 0; bottom: 20px; display: flex; justify-content: center; padding: 0 24px; }
-    .composer { width: min(540px, 90%); padding: 15px 18px; border-radius: 16px; background: rgba(8, 24, 42, .72); border: 1px solid rgba(95, 227, 255, .32); color: #86a8c2; backdrop-filter: blur(10px); }
-
-    .rightbar { box-sizing: border-box; height: 100vh; padding: 26px 16px; border-left: 1px solid rgba(95, 227, 255, .16); background: rgba(6, 21, 34, .72); overflow: hidden; }
-    .frame.no-rightbar .rightbar { display: none; }
-
-    /* 预览工具条 */
-    .toolbar { position: fixed; z-index: 50; top: 12px; left: 12px; display: flex; gap: 8px; flex-wrap: wrap; }
-    .toolbar button { font: 12px/1.4 system-ui, "Microsoft YaHei", sans-serif; color: #eaf6ff; background: rgba(5, 18, 32, .86); border: 1px solid rgba(95, 227, 255, .42); border-radius: 999px; padding: 7px 13px; cursor: pointer; backdrop-filter: blur(8px); transition: opacity .2s ease, border-color .2s ease, box-shadow .2s ease; }
-    .toolbar button:hover { border-color: rgba(127, 255, 212, .8); box-shadow: 0 0 12px rgba(95, 227, 255, .3); }
-    .toolbar .hint { font-size: 11px; color: #7fa6bf; align-self: center; }
-    /* ?clean：隐藏预览工具条，用于导出干净的 docs/preview-layout.png */
-    html.clean .toolbar { display: none; }
+    html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#04080f;font:14px system-ui,"Microsoft YaHei",sans-serif;color:#f4f9fc}
+    ._frame{position:relative;z-index:1;display:grid;grid-template-columns:260px minmax(0,1fr) 280px;height:100%;isolation:isolate}
+    ._sidebarCol,.rightbar{padding:24px 16px}.nav{margin-top:22px;display:grid;gap:8px}.nav div{padding:12px;border-radius:10px;color:#b3cfe3}.nav div:first-child{background:rgba(95,227,255,.13);box-shadow:inset 3px 0 #e9dfb8}
+    ._centerCol{position:relative;min-width:0;padding:54px 7vw 110px;overflow:auto}.messages{max-width:720px;margin:auto;display:grid;gap:22px}.message{padding:16px 18px;line-height:1.7}.message.user{margin-left:auto;max-width:70%;background:rgba(8,24,42,.72);border:1px solid rgba(95,227,255,.26);border-radius:16px}.message.assistant{border-left:2px solid rgba(127,255,212,.6)}
+    ._bottomRow{position:absolute;z-index:2;left:0;right:0;bottom:20px;padding:0 8vw}.composer{padding:15px 18px;border-radius:16px;background:rgba(8,24,42,.72);border:1px solid rgba(95,227,255,.32);color:#86a8c2}.rightbar{border-left:1px solid rgba(95,227,255,.16);background:rgba(6,21,34,.72)}
   </style>
 </head>
 <body data-ds-dark-theme>
-  <div class="toolbar">
-    <button id="btn-sidebar">展开 / 折叠侧边栏</button>
-    <button id="btn-rightbar">开关右侧栏</button>
-    <button id="btn-skin">切换深海 / 默认皮肤</button>
-    <span class="hint" id="hint">窗口缩放下舞台自动贴合主内容区</span>
+  <div class="_frame">
+    <aside class="_sidebarCol"><strong>DeepSeek Harness</strong><div class="nav"><div>✦ 深海观测站</div><div>鲸歌草稿</div><div>声呐记录</div><div>设置</div></div></aside>
+    <main class="_centerCol"><div class="messages"><div class="message user">请展示动态深海舞台的层次和阅读区域。</div><div class="message assistant"><h2>DeepSea live stage</h2><p>中央阅读幕帘、HiDPI 浮游星尘、声呐星图和前后双层光环会随窗口尺寸重新贴合。</p><p>拖动窗口或调整右侧栏宽度，舞台会继续锁定在主对话列。</p></div></div><div class="_bottomRow"><div class="composer">输入消息…</div></div></main>
+    <aside class="rightbar"><strong>预览面板</strong><p>右侧栏保持可读底色。</p></aside>
   </div>
-
-  <div class="frame">
-    <aside class="_sidebarCol">
-      <strong>DeepSeek Harness</strong>
-      <div class="nav">
-        <div>✦ 深海观测站</div><div>鲸歌草稿</div><div>声呐记录</div><div>设置</div>
-      </div>
-    </aside>
-
-    <main class="_centerCol">
-      <div class="messages">
-        <div class="message user">请展示动态深海舞台的层次和阅读区域。</div>
-        <div class="message assistant">
-          <h2>DeepSea live stage</h2>
-          <p>中央阅读幕帘、HiDPI 浮游星尘、动态声呐星图、沙漏悬浮微景与角色前后双层 3D 光环都会随窗口尺寸重新贴合。</p>
-          <p>拖动窗口、折叠侧边栏或开关右侧栏，舞台会继续锁定在主对话列内，所有挂件 100% 完整可见。</p>
-        </div>
-      </div>
-      <div data-shell-bottom>
-        <div class="composer">输入消息…</div>
-      </div>
-    </main>
-
-    <aside class="rightbar" data-rightbar-col>
-      <strong>预览面板</strong>
-      <p>右侧栏保持可读底色。</p>
-    </aside>
-  </div>
-
-  <!-- 极简 mock：React / ModuleLoader / ctx(slots·theme·locale·effect)。仅为让生成的 client.js 能跑起来。 -->
-  <script>
-    (function () {
-      var hookState = [], hookIdx = 0, pendingEffects = [], rootFn = null, rootNode = null;
-
-      var React = {
-        createElement: function (tag, props) {
-          var kids = Array.prototype.slice.call(arguments, 2);
-          var el = document.createElement(tag);
-          props = props || {};
-          for (var k in props) {
-            if (!Object.prototype.hasOwnProperty.call(props, k)) continue;
-            var v = props[k];
-            if (k === "className") el.className = v;
-            else if (k === "children") { /* handled by kids */ }
-            else if (k === "style" && v && typeof v === "object") { Object.assign(el.style, v); }
-            else if (/^on[A-Z]/.test(k) && typeof v === "function") { el.addEventListener(k.slice(2).toLowerCase(), v); }
-            else if (v != null && v !== false) { try { el.setAttribute(k, v === true ? "" : String(v)); } catch (e) {} }
-          }
-          var text = kids.filter(function (x) { return typeof x === "string" || typeof x === "number"; }).join("");
-          if (text) el.textContent = text;
-          return el;
-        },
-        useState: function (init) {
-          var i = hookIdx++;
-          if (!(i in hookState)) hookState[i] = (typeof init === "function" ? init() : init);
-          var set = function (v) { hookState[i] = v; renderRoot(); };
-          return [hookState[i], set];
-        },
-        useEffect: function (fn) { pendingEffects[hookIdx++] = fn; }
-      };
-
-      function renderRoot() {
-        if (!rootFn) return;
-        hookIdx = 0;
-        var out = rootFn();
-        if (rootNode && rootNode.parentNode) rootNode.parentNode.replaceChild(out, rootNode);
-        else document.body.appendChild(out);
-        rootNode = out;
-        var effects = pendingEffects; pendingEffects = []; hookIdx = 0;
-        for (var i = 0; i < effects.length; i++) if (typeof effects[i] === "function") effects[i]();
-      }
-
-      var slots = {
-        inject: function (name, cb) { return cb(); },
-        register: function (cfg, Comp) {
-          rootFn = function () { return Comp({}); };
-          renderRoot();
-          return function () { if (rootNode && rootNode.parentNode) rootNode.parentNode.removeChild(rootNode); rootNode = null; rootFn = null; };
-        }
-      };
-
-      var theme = {
-        pref: "dark",
-        overrideTokens: function (source, tokens) {
-          for (var n in tokens) document.body.style.setProperty(n, tokens[n].dark || tokens[n].light);
-          return function () { for (var n in tokens) document.body.style.removeProperty(n); };
-        },
-        getTheme: function () { return { preference: theme.pref, active: { id: theme.pref, colorScheme: theme.pref } }; },
-        setTheme: function (id) {
-          theme.pref = id;
-          if (id === "dark") document.body.setAttribute("data-ds-dark-theme", "");
-          else document.body.removeAttribute("data-ds-dark-theme");
-        }
-      };
-
-      var locale = {
-        texts: {},
-        register: function (key, texts) { locale.texts[key] = texts; },
-        bind: function (key) {
-          var dict = locale.texts[key] || {};
-          var lang = (document.documentElement.lang || "en").indexOf("zh") === 0 ? "zh" : "en";
-          return function (k) { return (dict[lang] && dict[lang][k]) || k; };
-        }
-      };
-
-      var ctx = {
-        theme: theme, slots: slots, locale: locale,
-        effect: function (fn) { window.__deepseaCleanup = fn() || function () {}; }
-      };
-
-      window.__ModuleLoader__ = {
-        load: function (m) { window.__deepseaModule = m.factory(function (id) { if (id === "react") return React; throw new Error("unexpected require " + id); }); }
-      };
-      window.__deepseaCtx = ctx;
-    })();
-  </script>
-  <script src="../theme/client.js"></script>
-  <script>
-    (function () {
-      if (location.search.indexOf("clean") >= 0) document.documentElement.classList.add("clean");
-      if (window.__deepseaModule && window.__deepseaModule.apply) window.__deepseaModule.apply(window.__deepseaCtx);
-
-      function reflow() { window.dispatchEvent(new Event("resize")); }
-      var frame = document.querySelector(".frame");
-      if (location.search.indexOf("collapsed") >= 0) frame.classList.add("collapsed");
-      if (location.search.indexOf("noright") >= 0) frame.classList.add("no-rightbar");
-      reflow();
-
-      document.getElementById("btn-sidebar").addEventListener("click", function () {
-        frame.classList.toggle("collapsed");
-        window.dispatchEvent(new Event("resize"));
-      });
-      document.getElementById("btn-rightbar").addEventListener("click", function () {
-        frame.classList.toggle("no-rightbar");
-        window.dispatchEvent(new Event("resize"));
-      });
-      document.getElementById("btn-skin").addEventListener("click", function () {
-        var badge = document.querySelector(".ds-badge");
-        if (badge) badge.click();
-      });
-      window.addEventListener("resize", reflow);
-    })();
-  </script>
+  <script src="../theme/runtime.js"></script>
 </body>
 </html>
