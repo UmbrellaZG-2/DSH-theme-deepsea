@@ -1,0 +1,45 @@
+{
+  "format": 1,
+  "title": {
+    "en": "DeepSea theme",
+    "zh": "深海主题"
+  },
+  "description": {
+    "en": "A deep-ocean animated theme for the DSH Web UI.",
+    "zh": "为 DSH Web 界面换上动态深海舞台的皮肤。"
+  },
+  "plugins": [
+    {
+      "name": "dsh-theme-deepsea",
+      "title": {
+        "en": "DeepSea",
+        "zh": "深海（DeepSea）"
+      },
+      "description": {
+        "en": "Full-viewport deep-ocean stage with a sonar star chart, bioluminescent jellyfish, rising bubbles and marine snow over a translucent teal palette. Toggle from the top-right badge; purely cosmetic, no network access.",
+        "zh": "整幅视口的深海舞台：声呐星图、发光水母、上升气泡与海雪，配半透明青蓝调色板。右上角按钮随时开关，纯视觉皮肤、不访问网络。"
+      },
+      "icon": "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA2NCA2NCI+PHJlY3Qgd2lkdGg9IjY0IiBoZWlnaHQ9IjY0IiByeD0iMTQiIGZpbGw9IiMwNjE1MjIiLz48Y2lyY2xlIGN4PSIzMiIgY3k9IjMyIiByPSIyMSIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjNWZlM2ZmIiBzdHJva2Utd2lkdGg9IjMiLz48cGF0aCBkPSJNMTcgMzdjMTAtMTYgMjAtMTYgMzAgMCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjN2ZmZmQ0IiBzdHJva2Utd2lkdGg9IjMiLz48Y2lyY2xlIGN4PSIzMiIgY3k9IjIxIiByPSI0IiBmaWxsPSIjZTlkZmI4Ii8+PC9zdmc+DQo=",
+      "author": "DeepSea",
+      "homepage": "https://github.com/UmbrellaZG-2/DSH-theme-deepsea",
+      "repository": {
+        "url": "https://github.com/UmbrellaZG-2/DSH-theme-deepsea"
+      },
+      "versions": [
+        {
+          "version": "2.2.0",
+          "publishTimestamp": 1796091763,
+          "source": {
+            "type": "git",
+            "url": "https://github.com/UmbrellaZG-2/DSH-theme-deepsea",
+            "commit": "42a79e58b19b619a35dbf1ed568ffd6fcd1d8d8a",
+            "path": "theme"
+          },
+          "engines": {
+            "dsh": ">=0.2.2-rc.3"
+          }
+        }
+      ]
+    }
+  ]
+}
