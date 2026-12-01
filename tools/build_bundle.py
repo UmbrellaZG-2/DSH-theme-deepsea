@@ -17,9 +17,55 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 ASSETS, THEME = ROOT / "assets", ROOT / "theme"
-NAME, VERSION = "dsh-theme-deepsea", "2.1.5"
+NAME, VERSION = "dsh-theme-deepsea", "2.2.0"
 STYLE_ID = "dsh-theme-deepsea/styles"
 STAGE_ID = "deepsea-theme-stage"
+
+# Feature image for the Plugin Manager / market detail page. Text-free, inline
+# attributes only (no <style>, <text>, <foreignObject>, animation or external refs);
+# self-contained so it stays readable on both light and dark pages.
+PREVIEW_SVG = '''<svg xmlns="http://www.w3.org/2000/svg" width="640" height="300" viewBox="0 0 640 300">
+ <defs>
+  <linearGradient id="dbg" x1="0" y1="0" x2="0" y2="1">
+   <stop offset="0" stop-color="#0b2c46"/><stop offset="0.55" stop-color="#082238"/><stop offset="1" stop-color="#051829"/>
+  </linearGradient>
+  <radialGradient id="dglow" cx="50%" cy="8%" r="72%">
+   <stop offset="0" stop-color="#5fe3ff" stop-opacity="0.3"/><stop offset="1" stop-color="#5fe3ff" stop-opacity="0"/>
+  </radialGradient>
+  <radialGradient id="djelly" cx="50%" cy="40%" r="62%">
+   <stop offset="0" stop-color="#c9f9ff" stop-opacity="0.85"/><stop offset="0.6" stop-color="#5fe3ff" stop-opacity="0.33"/><stop offset="1" stop-color="#5fe3ff" stop-opacity="0"/>
+  </radialGradient>
+ </defs>
+ <rect width="640" height="300" rx="20" fill="url(#dbg)"/>
+ <rect x="0.5" y="0.5" width="639" height="299" rx="20" fill="none" stroke="#5fe3ff" stroke-opacity="0.35"/>
+ <ellipse cx="320" cy="34" rx="300" ry="150" fill="url(#dglow)"/>
+ <g fill="none" stroke="#5fe3ff" stroke-opacity="0.15">
+  <ellipse cx="320" cy="150" rx="250" ry="105"/><ellipse cx="320" cy="150" rx="205" ry="86"/><ellipse cx="320" cy="150" rx="160" ry="67"/>
+ </g>
+ <g stroke="#5fe3ff" stroke-opacity="0.06"><path d="M0 40 L600 300"/><path d="M0 120 L520 300"/><path d="M40 0 L640 240"/><path d="M120 0 L640 200"/></g>
+ <g>
+  <path d="M452 96 A48 42 0 0 1 548 96 Q548 108 530 104 Q516 101 500 104 Q484 101 470 104 Q452 108 452 96 Z" fill="url(#djelly)" stroke="#c9f9ff" stroke-opacity="0.6" stroke-width="1.2"/>
+  <g fill="none" stroke="#c9f9ff" stroke-opacity="0.4" stroke-width="1.1" stroke-linecap="round">
+   <path d="M468 106 C466 140 472 176 462 224"/><path d="M482 108 C481 148 487 190 480 232"/><path d="M500 109 C500 150 500 196 500 238"/><path d="M518 108 C519 148 513 190 520 232"/><path d="M532 106 C534 140 528 176 538 224"/>
+  </g>
+ </g>
+ <g>
+  <path d="M150 178 A30 26 0 0 1 210 178 Q210 185 198 182 Q188 180 180 182 Q172 180 162 182 Q150 185 150 178 Z" fill="url(#djelly)" stroke="#c9f9ff" stroke-opacity="0.5" stroke-width="1"/>
+  <g fill="none" stroke="#c9f9ff" stroke-opacity="0.32" stroke-width="1" stroke-linecap="round">
+   <path d="M160 186 C158 208 162 226 156 248"/><path d="M175 188 C174 210 178 228 174 252"/><path d="M190 188 C191 210 187 228 192 252"/><path d="M201 186 C203 208 199 226 206 246"/>
+  </g>
+ </g>
+ <g fill="#eaf7ff" fill-opacity="0.5" stroke="#bfeaff" stroke-opacity="0.5">
+  <circle cx="120" cy="220" r="3"/><circle cx="132" cy="196" r="2.4"/><circle cx="112" cy="172" r="2"/><circle cx="560" cy="230" r="3.2"/><circle cx="572" cy="202" r="2.4"/><circle cx="552" cy="178" r="2"/>
+ </g>
+ <g fill="#eaf7ff" fill-opacity="0.6">
+  <circle cx="90" cy="90" r="1.4"/><circle cx="230" cy="60" r="1.2"/><circle cx="360" cy="250" r="1.4"/><circle cx="600" cy="120" r="1.3"/><circle cx="430" cy="200" r="1.1"/><circle cx="300" cy="120" r="1.2"/>
+ </g>
+ <rect x="24" y="24" width="92" height="26" rx="13" fill="#051829" fill-opacity="0.85" stroke="#5fe3ff" stroke-opacity="0.5"/>
+ <path d="M40 31 L43 37 L49.5 38 L44.7 42.4 L45.9 49 L40 45.6 L34.1 49 L35.3 42.4 L30.5 38 L37 37 Z" fill="#e9dfb8"/>
+ <circle cx="64" cy="37" r="6.5" fill="none" stroke="#7fffd4" stroke-width="2"/>
+</svg>
+'''
 
 # The 14 canonical tokens of the public theme surface, both colour schemes. The
 # rest of the DeepSea palette has no public override entry point and stays in the
@@ -207,7 +253,7 @@ def main() -> None:
         "version": VERSION,
         "private": True,
         "type": "module",
-        "description": "Dynamic deep-ocean stage for DeepSeek Harness.",
+        "description": "Deep-ocean animated theme for the DSH Web UI: sonar star chart, bioluminescent jellyfish, rising bubbles and marine snow over a translucent teal palette.",
         "icon": "icon.svg",
         "engines": {"dsh": ">=0.2.2-rc.3"},
         "exports": {".": "./index.js", "./client": "./client.js", "./locale/*.json": "./locale/*.json", "./icon": "./icon.svg", "./package.json": "./package.json"},
@@ -215,8 +261,8 @@ def main() -> None:
         "dsh": {"bundle": {"patch": "./cordis.patch.yml"}, "client": {"platform": "web", "immediately": True, "inject": []}},
     }
     write(THEME / "package.json", json.dumps(pkg, indent=2))
-    write(THEME / "locale/en.json", json.dumps({"meta": {"title": "DeepSea", "description": "Dynamic deep-ocean stage for DeepSeek Harness.", "detail": "docs/DETAIL.md"}}, indent=2))
-    write(THEME / "locale/zh.json", json.dumps({"meta": {"title": "深海（DeepSea）", "description": "带声呐星图与动态挂件的深海主题。", "detail": "docs/DETAIL.md"}}, ensure_ascii=False, indent=2))
+    write(THEME / "locale/en.json", json.dumps({"meta": {"title": "DeepSea", "description": "A deep-ocean theme for the DSH Web UI: a full-viewport animated stage (sonar star chart, bioluminescent jellyfish, rising bubbles, marine snow) over a translucent teal palette, plus a frame-wide badge. Toggle it with the ✦ DeepSea / ✧ Default skin badge at the top-right; the choice is remembered. Purely cosmetic — no network requests and no data leaves your machine; turning it off restores the default palette and removes the stage.", "detail": "docs/DETAIL.md"}}, ensure_ascii=False, indent=2))
+    write(THEME / "locale/zh.json", json.dumps({"meta": {"title": "深海（DeepSea）", "description": "为 DSH Web 界面换上一整幅动态深海舞台：声呐星图、发光水母、上升气泡与海雪，配半透明青蓝调色板与全框悬浮按钮。右上角 ✦ 深海主题 / ✧ 默认皮肤 按钮切换，选择会被记住。纯视觉皮肤，不发起网络请求、不外传任何数据；关闭后恢复默认调色板并移除舞台。", "detail": "docs/DETAIL.md"}}, ensure_ascii=False, indent=2))
     write(THEME / "icon.svg", '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#061522"/><circle cx="32" cy="32" r="21" fill="none" stroke="#5fe3ff" stroke-width="3"/><path d="M17 37c10-16 20-16 30 0" fill="none" stroke="#7fffd4" stroke-width="3"/><circle cx="32" cy="21" r="4" fill="#e9dfb8"/></svg>')
 
     detail = f'''# DeepSea {VERSION}
@@ -263,7 +309,11 @@ Build: `python tools/build_assets.py` then `python tools/build_bundle.py`, then 
 profile at the generated `theme/` directory (`link:` dependency) and enable
 `theme-deepsea`.
 '''
-    write(THEME / "docs/DETAIL.md", detail)
+    # DETAIL.md is the Plugin Manager detail page: it must be exactly one preview
+    # image. The long architecture note moves to docs/ARCHITECTURE.md (still shipped).
+    write(THEME / "docs/ARCHITECTURE.md", detail)
+    write(THEME / "docs/DETAIL.md", "![DeepSea 深海主题效果：发光水母、上升气泡与海雪](preview.svg)\n")
+    write(THEME / "docs/preview.svg", PREVIEW_SVG)
 
     readme = f'''# DeepSea · DeepSeek Harness
 

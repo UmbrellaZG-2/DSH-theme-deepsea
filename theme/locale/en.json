@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "DeepSea",
-    "description": "Dynamic deep-ocean stage for DeepSeek Harness.",
+    "description": "A deep-ocean theme for the DSH Web UI: a full-viewport animated stage (sonar star chart, bioluminescent jellyfish, rising bubbles, marine snow) over a translucent teal palette, plus a frame-wide badge. Toggle it with the ✦ DeepSea / ✧ Default skin badge at the top-right; the choice is remembered. Purely cosmetic — no network requests and no data leaves your machine; turning it off restores the default palette and removes the stage.",
     "detail": "docs/DETAIL.md"
   }
 }

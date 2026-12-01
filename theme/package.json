@@ -1,9 +1,9 @@
 {
   "name": "dsh-theme-deepsea",
-  "version": "2.1.5",
+  "version": "2.2.0",
   "private": true,
   "type": "module",
-  "description": "Dynamic deep-ocean stage for DeepSeek Harness.",
+  "description": "Deep-ocean animated theme for the DSH Web UI: sonar star chart, bioluminescent jellyfish, rising bubbles and marine snow over a translucent teal palette.",
   "icon": "icon.svg",
   "engines": {
     "dsh": ">=0.2.2-rc.3"
