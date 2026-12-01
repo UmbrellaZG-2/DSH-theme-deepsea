@@ -17,7 +17,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 ASSETS, THEME = ROOT / "assets", ROOT / "theme"
-NAME, VERSION = "dsh-theme-deepsea", "2.1.4"
+NAME, VERSION = "dsh-theme-deepsea", "2.1.5"
 STYLE_ID = "dsh-theme-deepsea/styles"
 STAGE_ID = "deepsea-theme-stage"
 

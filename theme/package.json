@@ -1,6 +1,6 @@
 {
   "name": "dsh-theme-deepsea",
-  "version": "2.1.4",
+  "version": "2.1.5",
   "private": true,
   "type": "module",
   "description": "Dynamic deep-ocean stage for DeepSeek Harness.",
