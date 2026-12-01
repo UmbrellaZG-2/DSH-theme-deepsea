@@ -1,4 +1,4 @@
-# DeepSea 2.1.3
+# DeepSea 2.1.4
 
 Pure Web-client skin. `client.js` is loaded by the DSH web client module loader
 (`package.json` → `dsh.client`, modules injected: `slots`, `theme`, `locale`); the host
